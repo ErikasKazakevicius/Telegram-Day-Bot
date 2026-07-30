@@ -23,11 +23,18 @@ def get_day_data():
         }
     )
 
+    print("STATUS:", response.status_code)
+    print("URL:", response.url)
+
+    # Išsaugom HTML debug'ui
+    with open("debug.html", "w", encoding="utf-8") as f:
+        f.write(response.text)
+
+    print(response.text[:1000])
+
     soup = BeautifulSoup(response.text, "html.parser")
 
-    # DEBUG
-    print("HTML TEST:")
-    print(response.text[:500])
+    print("TITLE:", soup.title)
 
     print("SUN:", soup.select_one(".sun-data"))
     print("NAMES:", soup.select(".vardadieniai a"))
@@ -37,6 +44,7 @@ def get_day_data():
 
     # Saulė
     sun = soup.select_one(".sun-data ul")
+
     sun_text = ""
 
     if sun:
@@ -109,7 +117,9 @@ def send_message(text):
         "text": text
     }
 
-    requests.post(url, data=data)
+    response = requests.post(url, data=data)
+
+    print("Telegram:", response.text)
 
 
 
