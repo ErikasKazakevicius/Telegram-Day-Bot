@@ -9,47 +9,6 @@ TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 
 
-def get_names():
-
-    today = datetime.now(
-        ZoneInfo("Europe/Vilnius")
-    )
-
-    key = today.strftime("%m-%d")
-
-
-    try:
-
-        with open(
-            "names.json",
-            "r",
-            encoding="utf-8"
-        ) as file:
-
-            data = json.load(file)
-
-
-        names = data.get(
-            key,
-            []
-        )
-
-
-        if names:
-            return ", ".join(names)
-
-
-        return "Vardadienių nėra"
-
-
-    except Exception as e:
-
-        print("Names error:", e)
-
-        return "Informacija nerasta"
-
-
-
 def get_holidays():
 
     today = datetime.now(
@@ -77,15 +36,14 @@ def get_holidays():
 
 
         if holidays:
+
             return "\n".join(
-                [
-                    f"• {holiday}"
-                    for holiday in holidays
-                ]
+                f"• {holiday}"
+                for holiday in holidays
             )
 
 
-        return "Švenčių nėra"
+        return "Šiandien švenčių nėra"
 
 
     except Exception as e:
@@ -100,7 +58,6 @@ def get_sun():
 
     try:
 
-        # Vilnius
         latitude = 54.6872
         longitude = 25.2797
 
@@ -158,13 +115,12 @@ def get_day_data():
         ZoneInfo("Europe/Vilnius")
     )
 
-
-    date = today.strftime("%Y.%m.%d")
+    date = today.strftime(
+        "%Y.%m.%d"
+    )
 
 
     sun_text = get_sun()
-
-    names_text = get_names()
 
     holidays_text = get_holidays()
 
@@ -176,9 +132,6 @@ def get_day_data():
 
 🌅 Saulė:
 {sun_text}
-
-👤 Vardadieniai:
-{names_text}
 
 🎉 Šventės:
 {holidays_text}
@@ -213,14 +166,15 @@ def send_message(text):
     )
 
 
-    print("Telegram:", response.text)
+    print(
+        "Telegram:",
+        response.text
+    )
 
 
 
 if __name__ == "__main__":
 
     msg = get_day_data()
-
-    print(msg)
 
     send_message(msg)
