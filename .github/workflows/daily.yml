@@ -3,7 +3,8 @@ name: Deiliukas Telegram Bot
 on:
 
   schedule:
-    - cron: "18 18 * * *"
+    # 23:41 Lietuvos laiku (vasaros laikas UTC+3)
+    - cron: "39 20 * * *"
 
   workflow_dispatch:
 
