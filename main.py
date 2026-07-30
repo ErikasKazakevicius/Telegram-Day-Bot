@@ -1,7 +1,6 @@
 import os
 import requests
 from bs4 import BeautifulSoup
-from datetime import datetime
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
@@ -20,33 +19,32 @@ def send_message(text):
     )
 
 
-# šiandienos data
-today = datetime.now()
-
-date_url = today.strftime("%Y.%m.%d")
+# TESTAVIMAS - 2026 liepos 31 diena
+date_url = "2026.07.31"
 
 url = f"https://day.lt/diena/{date_url}"
 
 
-# pasiimam puslapį
 response = requests.get(url)
 
 soup = BeautifulSoup(response.text, "html.parser")
 
 
-# testui pasiimam visą tekstą
+# visas puslapio tekstas testui
 text = soup.get_text("\n", strip=True)
 
 
 message = f"""
-🌞 TESTAS
+🌞 DAY.LT SCRAPER TESTAS
 
-URL:
+📅 Data: {date_url}
+
+🔗 URL:
 {url}
 
-Pirmi 1000 simbolių:
+━━━━━━━━━━━━━━
 
-{text[:1000]}
+{text[:1500]}
 """
 
 
