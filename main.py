@@ -116,7 +116,7 @@ def get_holidays():
     for holiday in holidays:
 
         result.append(
-            f"✅ {holiday}"
+            f"🧷 {holiday}"
         )
 
 
