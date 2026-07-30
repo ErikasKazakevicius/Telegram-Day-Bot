@@ -3,11 +3,54 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import os
+import random
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 
+
+# -------------------------
+# RANDOM GREETING
+# -------------------------
+
+def get_greeting():
+
+    try:
+
+        with open(
+            "greetings.json",
+            "r",
+            encoding="utf-8"
+        ) as file:
+
+            data = json.load(file)
+
+
+        greetings = data.get(
+            "greetings",
+            []
+        )
+
+
+        if greetings:
+            return random.choice(greetings)
+
+
+        return "☀️ Labas rytas!"
+
+
+    except Exception as e:
+
+        print("Greeting error:", e)
+
+        return "☀️ Labas rytas!"
+
+
+
+# -------------------------
+# HOLIDAYS
+# -------------------------
 
 def get_holidays():
 
@@ -38,21 +81,27 @@ def get_holidays():
         if holidays:
 
             return "\n".join(
-                f"• {holiday}"
-                for holiday in holidays
+                [
+                    f"• {holiday}"
+                    for holiday in holidays
+                ]
             )
 
 
-        return "Šiandien švenčių nėra"
+        return "• Šiandien oficialių švenčių nėra"
 
 
     except Exception as e:
 
         print("Holiday error:", e)
 
-        return "Informacija nerasta"
+        return "• Informacija nerasta"
 
 
+
+# -------------------------
+# SUNRISE / SUNSET
+# -------------------------
 
 def get_sun():
 
@@ -105,9 +154,13 @@ def get_sun():
 
         print("Sun error:", e)
 
-        return "Informacija nerasta"
+        return "Informacija apie saulę nerasta"
 
 
+
+# -------------------------
+# MESSAGE BUILDER
+# -------------------------
 
 def get_day_data():
 
@@ -115,35 +168,42 @@ def get_day_data():
         ZoneInfo("Europe/Vilnius")
     )
 
+
     date = today.strftime(
         "%Y.%m.%d"
     )
 
 
-    sun_text = get_sun()
+    greeting = get_greeting()
 
-    holidays_text = get_holidays()
+    sun = get_sun()
+
+    holidays = get_holidays()
 
 
     message = f"""
-🌞 Labas rytas!
+{greeting}
 
 📅 {date}
 
 🌅 Saulė:
-{sun_text}
+{sun}
 
 🎉 Šventės:
-{holidays_text}
+{holidays}
 
-💬 Dienos sentencija:
-"Geros dienos!"
+💪 Dienos tikslas:
+Padaryk bent vieną dalyką, kuris pagerins tavo ateities versiją.
 """
 
 
     return message
 
 
+
+# -------------------------
+# TELEGRAM SEND
+# -------------------------
 
 def send_message(text):
 
@@ -173,8 +233,14 @@ def send_message(text):
 
 
 
+# -------------------------
+# RUN
+# -------------------------
+
 if __name__ == "__main__":
 
     msg = get_day_data()
+
+    print(msg)
 
     send_message(msg)
