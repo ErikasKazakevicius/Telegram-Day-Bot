@@ -50,6 +50,52 @@ def get_names():
 
 
 
+def get_holidays():
+
+    today = datetime.now(
+        ZoneInfo("Europe/Vilnius")
+    )
+
+    key = today.strftime("%m-%d")
+
+
+    try:
+
+        with open(
+            "holidays.json",
+            "r",
+            encoding="utf-8"
+        ) as file:
+
+            data = json.load(file)
+
+
+        holidays = data.get(
+            key,
+            []
+        )
+
+
+        if holidays:
+            return "\n".join(
+                [
+                    f"• {holiday}"
+                    for holiday in holidays
+                ]
+            )
+
+
+        return "Švenčių nėra"
+
+
+    except Exception as e:
+
+        print("Holiday error:", e)
+
+        return "Informacija nerasta"
+
+
+
 def get_sun():
 
     try:
@@ -112,12 +158,15 @@ def get_day_data():
         ZoneInfo("Europe/Vilnius")
     )
 
+
     date = today.strftime("%Y.%m.%d")
 
 
     sun_text = get_sun()
 
     names_text = get_names()
+
+    holidays_text = get_holidays()
 
 
     message = f"""
@@ -132,7 +181,7 @@ def get_day_data():
 {names_text}
 
 🎉 Šventės:
-Nėra
+{holidays_text}
 
 💬 Dienos sentencija:
 "Geros dienos!"
@@ -171,5 +220,7 @@ def send_message(text):
 if __name__ == "__main__":
 
     msg = get_day_data()
+
+    print(msg)
 
     send_message(msg)
