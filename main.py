@@ -69,7 +69,7 @@ def get_holidays():
         if holidays:
 
             return "\n".join(
-                f"🎉 {holiday}"
+                f"🧷 {holiday}"
                 for holiday in holidays
             )
 
@@ -167,7 +167,7 @@ def create_message():
         f"📅 {today}\n\n"
         f"☀️ Saulė:\n"
         f"{sun}\n\n"
-        f"Šventės:\n"
+        f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"DEBILIUKAI MIEI, LEZZZ GOOO! 🔥"
     )
