@@ -1,7 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime
-import os
+import os 
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
