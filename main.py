@@ -10,40 +10,104 @@ CHAT_ID = os.environ["CHAT_ID"]
 def get_day_data():
 
     today = datetime.now()
-    date = today.strftime("%Y.%m.%d")
 
-    # Laikinas stabilus variantas
-    url = "https://api.quotable.io/random"
+    date = today.strftime("%Y-%m-%d")
+    date_lt = today.strftime("%Y.%m.%d")
+
+
+    # -----------------
+    # Saulė
+    # -----------------
 
     try:
-        quote_response = requests.get(url, timeout=10)
-        quote_data = quote_response.json()
-
-        quote = quote_data.get(
-            "content",
-            "Geros dienos!"
+        sun_url = (
+            f"https://api.sunrise-sunset.org/json"
+            f"?lat=54.6872&lng=25.2797&formatted=0"
+            f"&date={date}"
         )
 
-    except:
-        quote = "Geros dienos!"
+        sun = requests.get(sun_url).json()["results"]
+
+        sunrise = sun["sunrise"][11:16]
+        sunset = sun["sunset"][11:16]
+
+        sun_text = (
+            f"🌅 Tekėjimas: {sunrise}\n"
+            f"🌇 Leidimasis: {sunset}"
+        )
+
+    except Exception:
+        sun_text = "Informacija nerasta"
+
+
+
+    # -----------------
+    # Šventės
+    # -----------------
+
+    try:
+
+        holiday_url = (
+            f"https://date.nager.at/api/v3/PublicHolidays/"
+            f"{today.year}/LT"
+        )
+
+        holidays = requests.get(holiday_url).json()
+
+        today_holidays = [
+            h["localName"]
+            for h in holidays
+            if h["date"] == date
+        ]
+
+        if today_holidays:
+            holiday_text = "\n".join(today_holidays)
+        else:
+            holiday_text = "Nėra"
+
+    except Exception:
+        holiday_text = "Informacija nerasta"
+
+
+
+    # -----------------
+    # Vardadieniai
+    # -----------------
+
+    try:
+
+        vardadieniai = requests.get(
+            f"https://api.abalys.lt/vardadieniai/{date}"
+        ).json()
+
+        names = vardadieniai.get("names", [])
+
+        if names:
+            names_text = ", ".join(names)
+        else:
+            names_text = "Nėra"
+
+    except Exception:
+        names_text = "Informacija nerasta"
+
 
 
     message = f"""
 🌞 Labas rytas!
 
-📅 {date}
+📅 {date_lt}
 
 🌅 Saulė:
-Informacija ruošiama
+{sun_text}
 
 👤 Vardadieniai:
-Informacija ruošiama
+{names_text}
 
 🎉 Šventės:
-Informacija ruošiama
+{holiday_text}
 
 💬 Dienos sentencija:
-"{quote}"
+"Geros dienos!"
 """
 
     return message
@@ -62,10 +126,7 @@ def send_message(text):
         "text": text
     }
 
-    response = requests.post(
-        url,
-        data=data
-    )
+    response = requests.post(url, data=data)
 
     print(response.text)
 
