@@ -1,23 +1,21 @@
 import requests
 import json
+import random
+import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
-import os
-import random
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 
 
-# -------------------------
-# RANDOM GREETING
-# -------------------------
+TIMEZONE = ZoneInfo("Europe/Vilnius")
+
 
 def get_greeting():
 
     try:
-
         with open(
             "greetings.json",
             "r",
@@ -26,37 +24,27 @@ def get_greeting():
 
             data = json.load(file)
 
-
         greetings = data.get(
             "greetings",
             []
         )
 
-
         if greetings:
             return random.choice(greetings)
 
-
-        return "☀️ Labas rytas!"
-
+        return "☀️ Nauja diena užkrauta."
 
     except Exception as e:
 
         print("Greeting error:", e)
 
-        return "☀️ Labas rytas!"
+        return "☀️ Nauja diena užkrauta."
 
 
-
-# -------------------------
-# HOLIDAYS
-# -------------------------
 
 def get_holidays():
 
-    today = datetime.now(
-        ZoneInfo("Europe/Vilnius")
-    )
+    today = datetime.now(TIMEZONE)
 
     key = today.strftime("%m-%d")
 
@@ -81,27 +69,21 @@ def get_holidays():
         if holidays:
 
             return "\n".join(
-                [
-                    f"• {holiday}"
-                    for holiday in holidays
-                ]
+                f"✅ {holiday}"
+                for holiday in holidays
             )
 
 
-        return "• Šiandien oficialių švenčių nėra"
+        return "✅ Šiandien nėra oficialių švenčių"
 
 
     except Exception as e:
 
         print("Holiday error:", e)
 
-        return "• Informacija nerasta"
+        return "✅ Informacija nerasta"
 
 
-
-# -------------------------
-# SUNRISE / SUNSET
-# -------------------------
 
 def get_sun():
 
@@ -131,16 +113,22 @@ def get_sun():
 
 
         sunrise = datetime.fromisoformat(
-            sunrise.replace("Z", "+00:00")
+            sunrise.replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
-            ZoneInfo("Europe/Vilnius")
+            TIMEZONE
         ).strftime("%H:%M")
 
 
         sunset = datetime.fromisoformat(
-            sunset.replace("Z", "+00:00")
+            sunset.replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
-            ZoneInfo("Europe/Vilnius")
+            TIMEZONE
         ).strftime("%H:%M")
 
 
@@ -154,22 +142,15 @@ def get_sun():
 
         print("Sun error:", e)
 
-        return "Informacija apie saulę nerasta"
+        return "🌅 Saulės informacija nerasta"
 
 
 
-# -------------------------
-# MESSAGE BUILDER
-# -------------------------
-
-def get_day_data():
+def create_message():
 
     today = datetime.now(
-        ZoneInfo("Europe/Vilnius")
-    )
-
-
-    date = today.strftime(
+        TIMEZONE
+    ).strftime(
         "%Y.%m.%d"
     )
 
@@ -181,29 +162,20 @@ def get_day_data():
     holidays = get_holidays()
 
 
-    message = f"""
-{greeting}
-
-📅 {date}
-
-🌅 Saulė:
-{sun}
-
-🎉 Šventės:
-{holidays}
-
-💪 Dienos tikslas:
-Padaryk bent vieną dalyką, kuris pagerins tavo ateities versiją.
-"""
+    message = (
+        f"{greeting}\n\n"
+        f"📅 {today}\n\n"
+        f"☀️ Saulė:\n"
+        f"{sun}\n\n"
+        f"🎉 Šventės:\n"
+        f"{holidays}\n\n"
+        f"DEBILIUKAI MIEI, LEZZZ GOOO! 🔥"
+    )
 
 
     return message
 
 
-
-# -------------------------
-# TELEGRAM SEND
-# -------------------------
 
 def send_message(text):
 
@@ -213,7 +185,7 @@ def send_message(text):
     )
 
 
-    data = {
+    payload = {
         "chat_id": CHAT_ID,
         "text": text
     }
@@ -221,25 +193,20 @@ def send_message(text):
 
     response = requests.post(
         url,
-        data=data,
+        data=payload,
         timeout=10
     )
 
 
     print(
-        "Telegram:",
         response.text
     )
 
 
 
-# -------------------------
-# RUN
-# -------------------------
-
 if __name__ == "__main__":
 
-    msg = get_day_data()
+    msg = create_message()
 
     print(msg)
 
