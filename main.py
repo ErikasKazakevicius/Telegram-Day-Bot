@@ -1,5 +1,6 @@
 import requests
 from datetime import datetime
+from zoneinfo import ZoneInfo
 import os
 
 
@@ -7,96 +8,100 @@ TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 
 
-def get_day_data():
+def get_names():
 
-    today = datetime.now()
+    today = datetime.now(
+        ZoneInfo("Europe/Vilnius")
+    )
 
-    date = today.strftime("%Y-%m-%d")
-    date_lt = today.strftime("%Y.%m.%d")
+    day = today.strftime("%d")
+    month = today.strftime("%m")
 
-
-    # SAULĖ
     try:
-        sun_url = (
+        url = f"https://api.abalys.lt/vardadieniai/{month}/{day}"
+
+        response = requests.get(url, timeout=10)
+
+        data = response.json()
+
+        if "names" in data:
+            return ", ".join(data["names"])
+
+        return "Informacija nerasta"
+
+    except Exception as e:
+        print("Names error:", e)
+        return "Informacija nerasta"
+
+
+
+def get_sun():
+
+    try:
+
+        # Lietuvos koordinatės
+        lat = 54.6872
+        lon = 25.2797
+
+        url = (
             "https://api.sunrise-sunset.org/json"
-            "?lat=54.6872"
-            "&lng=25.2797"
-            "&formatted=0"
+            f"?lat={lat}&lng={lon}&formatted=0"
         )
 
-        sun_data = requests.get(sun_url).json()
+        response = requests.get(url, timeout=10)
 
-        sunrise = sun_data["results"]["sunrise"][11:16]
-        sunset = sun_data["results"]["sunset"][11:16]
+        data = response.json()
 
-        sun_text = (
+        sunrise = data["results"]["sunrise"]
+        sunset = data["results"]["sunset"]
+
+
+        sunrise = datetime.fromisoformat(
+            sunrise.replace("Z", "+00:00")
+        ).astimezone(
+            ZoneInfo("Europe/Vilnius")
+        ).strftime("%H:%M")
+
+
+        sunset = datetime.fromisoformat(
+            sunset.replace("Z", "+00:00")
+        ).astimezone(
+            ZoneInfo("Europe/Vilnius")
+        ).strftime("%H:%M")
+
+
+        return (
             f"🌅 Tekėjimas: {sunrise}\n"
             f"🌇 Leidimasis: {sunset}"
         )
 
-    except Exception as e:
-        print("SUN ERROR:", e)
-        sun_text = "Informacija nerasta"
-
-
-
-    # ŠVENTĖS
-    try:
-
-        holidays_url = (
-            f"https://date.nager.at/api/v3/PublicHolidays/"
-            f"{today.year}/LT"
-        )
-
-        holidays = requests.get(holidays_url).json()
-
-        today_holidays = [
-            h["localName"]
-            for h in holidays
-            if h["date"] == date
-        ]
-
-        holiday_text = (
-            "\n".join(today_holidays)
-            if today_holidays
-            else "Nėra"
-        )
 
     except Exception as e:
 
-        print("HOLIDAY ERROR:", e)
-        holiday_text = "Informacija nerasta"
+        print("Sun error:", e)
+
+        return "Informacija nerasta"
 
 
 
-    # VARDADIENIAI
-    try:
+def get_day_data():
 
-        name_url = (
-            f"https://api.abalys.lt/vardadieniai/{date}"
-        )
+    today = datetime.now(
+        ZoneInfo("Europe/Vilnius")
+    )
 
-        names_data = requests.get(name_url).json()
+    date = today.strftime("%Y.%m.%d")
 
-        names = names_data.get("names", [])
 
-        names_text = (
-            ", ".join(names)
-            if names
-            else "Nėra"
-        )
+    sun_text = get_sun()
 
-    except Exception as e:
-
-        print("NAME ERROR:", e)
-        names_text = "Informacija nerasta"
-
+    names_text = get_names()
 
 
     message = f"""
 🌞 Labas rytas!
 
-📅 {date_lt}
+📅 {date}
 
 🌅 Saulė:
 {sun_text}
@@ -105,11 +110,12 @@ def get_day_data():
 {names_text}
 
 🎉 Šventės:
-{holiday_text}
+Nėra
 
 💬 Dienos sentencija:
 "Geros dienos!"
 """
+
 
     return message
 
@@ -122,12 +128,19 @@ def send_message(text):
         f"bot{TOKEN}/sendMessage"
     )
 
+
     data = {
         "chat_id": CHAT_ID,
         "text": text
     }
 
-    response = requests.post(url, data=data)
+
+    response = requests.post(
+        url,
+        data=data,
+        timeout=10
+    )
+
 
     print(response.text)
 
