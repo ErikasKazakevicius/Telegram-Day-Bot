@@ -1,51 +1,107 @@
-import os
 import requests
 from bs4 import BeautifulSoup
+from datetime import datetime
+import os
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
 
 
-def send_message(text):
-    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+def get_day_data():
 
-    requests.post(
-        url,
-        data={
-            "chat_id": CHAT_ID,
-            "text": text
-        }
+    today = datetime.now()
+
+    date = today.strftime("%Y.%m.%d")
+
+    url = f"https://day.lt/diena/{date}"
+
+    response = requests.get(url)
+
+    soup = BeautifulSoup(response.text, "html.parser")
+
+
+    # Saulė
+    sun = soup.select_one(".sun-data ul")
+
+    sun_text = ""
+
+    if sun:
+        sun_text = "\n".join(
+            li.text.strip()
+            for li in sun.find_all("li")
+        )
+
+
+    # Vardadieniai
+    names = soup.select(".vardadieniai a")
+
+    names_text = ", ".join(
+        name.text.strip()
+        for name in names
     )
 
 
-# TESTAVIMAS - 2026 liepos 31 diena
-date_url = "2026.07.31"
+    # Šventės
+    holidays = soup.select(
+        'span[title="Šios dienos šventė"]'
+    )
 
-url = f"https://day.lt/diena/{date_url}"
-
-
-response = requests.get(url)
-
-soup = BeautifulSoup(response.text, "html.parser")
-
-
-# visas puslapio tekstas testui
-text = soup.get_text("\n", strip=True)
+    holiday_text = "\n".join(
+        h.text.strip()
+        for h in holidays
+    )
 
 
-message = f"""
-🌞 DAY.LT SCRAPER TESTAS
+    # Sentencija
+    quote = soup.select_one(
+        'p[title="Patarlė"]'
+    )
 
-📅 Data: {date_url}
+    quote_text = quote.text.strip() if quote else ""
 
-🔗 URL:
-{url}
 
-━━━━━━━━━━━━━━
+    message = f"""
+🌞 Labas rytas!
 
-{text[:1500]}
+📅 {date}
+
+🌅 Saulė:
+{sun_text}
+
+👤 Vardadieniai:
+{names_text}
+
+🎉 Šventės:
+{holiday_text}
+
+💬 Dienos sentencija:
+"{quote_text}"
 """
 
 
-send_message(message)
+    return message
+
+
+
+def send_message(text):
+
+    url = (
+        f"https://api.telegram.org/"
+        f"bot{TOKEN}/sendMessage"
+    )
+
+    data = {
+        "chat_id": CHAT_ID,
+        "text": text
+    }
+
+    requests.post(url, data=data)
+
+
+
+if __name__ == "__main__":
+
+    msg = get_day_data()
+
+    send_message(msg)
