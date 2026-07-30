@@ -1,4 +1,5 @@
 import requests
+import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import os
@@ -14,23 +15,37 @@ def get_names():
         ZoneInfo("Europe/Vilnius")
     )
 
-    day = today.strftime("%d")
-    month = today.strftime("%m")
+    key = today.strftime("%m-%d")
+
 
     try:
-        url = f"https://api.abalys.lt/vardadieniai/{month}/{day}"
 
-        response = requests.get(url, timeout=10)
+        with open(
+            "names.json",
+            "r",
+            encoding="utf-8"
+        ) as file:
 
-        data = response.json()
+            data = json.load(file)
 
-        if "names" in data:
-            return ", ".join(data["names"])
 
-        return "Informacija nerasta"
+        names = data.get(
+            key,
+            []
+        )
+
+
+        if names:
+            return ", ".join(names)
+
+
+        return "Vardadienių nėra"
+
 
     except Exception as e:
+
         print("Names error:", e)
+
         return "Informacija nerasta"
 
 
@@ -39,18 +54,25 @@ def get_sun():
 
     try:
 
-        # Lietuvos koordinatės
-        lat = 54.6872
-        lon = 25.2797
+        # Vilnius
+        latitude = 54.6872
+        longitude = 25.2797
+
 
         url = (
             "https://api.sunrise-sunset.org/json"
-            f"?lat={lat}&lng={lon}&formatted=0"
+            f"?lat={latitude}&lng={longitude}&formatted=0"
         )
 
-        response = requests.get(url, timeout=10)
+
+        response = requests.get(
+            url,
+            timeout=10
+        )
+
 
         data = response.json()
+
 
         sunrise = data["results"]["sunrise"]
         sunset = data["results"]["sunset"]
@@ -124,7 +146,7 @@ Nėra
 def send_message(text):
 
     url = (
-        f"https://api.telegram.org/"
+        "https://api.telegram.org/"
         f"bot{TOKEN}/sendMessage"
     )
 
@@ -142,12 +164,12 @@ def send_message(text):
     )
 
 
-    print(response.text)
+    print("Telegram:", response.text)
 
 
 
 if __name__ == "__main__":
 
-    message = get_day_data()
+    msg = get_day_data()
 
-    send_message(message)
+    send_message(msg)
