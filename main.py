@@ -1,4 +1,5 @@
 import requests
+import cloudscraper
 from bs4 import BeautifulSoup
 from datetime import datetime
 import os
@@ -16,7 +17,9 @@ def get_day_data():
 
     url = f"https://day.lt/diena/{date}"
 
-    response = requests.get(
+    scraper = cloudscraper.create_scraper()
+
+    response = scraper.get(
         url,
         headers={
             "User-Agent": "Mozilla/5.0"
@@ -26,7 +29,7 @@ def get_day_data():
     print("STATUS:", response.status_code)
     print("URL:", response.url)
 
-    # Išsaugom HTML debug'ui
+    # Debug HTML
     with open("debug.html", "w", encoding="utf-8") as f:
         f.write(response.text)
 
