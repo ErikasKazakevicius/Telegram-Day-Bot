@@ -1,8 +1,9 @@
-import requests
+import os
+from datetime import datetime
+
 import cloudscraper
 from bs4 import BeautifulSoup
-from datetime import datetime
-import os
+import requests
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
@@ -12,7 +13,6 @@ CHAT_ID = os.environ["CHAT_ID"]
 def get_day_data():
 
     today = datetime.now()
-
     date = today.strftime("%Y.%m.%d")
 
     url = f"https://day.lt/diena/{date}"
@@ -27,42 +27,28 @@ def get_day_data():
     )
 
     print("STATUS:", response.status_code)
-    print("URL:", response.url)
-
-    # Debug HTML
-    with open("debug.html", "w", encoding="utf-8") as f:
-        f.write(response.text)
-
-    print(response.text[:1000])
+    print("TITLE TEST")
 
     soup = BeautifulSoup(response.text, "html.parser")
 
-    print("TITLE:", soup.title)
-
-    print("SUN:", soup.select_one(".sun-data"))
-    print("NAMES:", soup.select(".vardadieniai a"))
-    print("HOLIDAYS:", soup.select('span[title="Šios dienos šventė"]'))
-    print("QUOTE:", soup.select_one('p[title="Patarlė"]'))
+    print(soup.title)
 
 
     # Saulė
-    sun = soup.select_one(".sun-data ul")
+    sun_items = soup.select(".sun-data li")
 
-    sun_text = ""
-
-    if sun:
-        sun_text = "\n".join(
-            li.text.strip()
-            for li in sun.find_all("li")
-        )
+    sun_text = "\n".join(
+        x.get_text(strip=True)
+        for x in sun_items
+    )
 
 
     # Vardadieniai
     names = soup.select(".vardadieniai a")
 
     names_text = ", ".join(
-        name.text.strip()
-        for name in names
+        x.get_text(strip=True)
+        for x in names
     )
 
 
@@ -72,8 +58,8 @@ def get_day_data():
     )
 
     holiday_text = "\n".join(
-        h.text.strip()
-        for h in holidays
+        x.get_text(strip=True)
+        for x in holidays
     )
 
 
@@ -82,7 +68,23 @@ def get_day_data():
         'p[title="Patarlė"]'
     )
 
-    quote_text = quote.text.strip() if quote else ""
+    quote_text = ""
+
+    if quote:
+        quote_text = quote.get_text(strip=True)
+
+
+    if not sun_text:
+        sun_text = "Nerasta"
+
+    if not names_text:
+        names_text = "Nerasta"
+
+    if not holiday_text:
+        holiday_text = "Nerasta"
+
+    if not quote_text:
+        quote_text = "Nerasta"
 
 
     message = f"""
@@ -115,14 +117,19 @@ def send_message(text):
         f"bot{TOKEN}/sendMessage"
     )
 
+
     data = {
         "chat_id": CHAT_ID,
         "text": text
     }
 
-    response = requests.post(url, data=data)
 
-    print("Telegram:", response.text)
+    response = requests.post(
+        url,
+        data=data
+    )
+
+    print(response.text)
 
 
 
