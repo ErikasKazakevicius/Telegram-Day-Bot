@@ -169,7 +169,7 @@ def create_message():
         f"{sun}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
-        f"DEBILIUKAI MIEI, LEZZZ GOOO! 🔥"
+        f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
     )
 
 
