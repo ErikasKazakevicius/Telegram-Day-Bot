@@ -1,7 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime
-import os 
+import os
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
@@ -17,25 +17,26 @@ def get_day_data():
     url = f"https://day.lt/diena/{date}"
 
     response = requests.get(
-    url,
-    headers={
-        "User-Agent": "Mozilla/5.0"
-    }
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0"
+        }
     )
 
     soup = BeautifulSoup(response.text, "html.parser")
-    print("HTML TEST:")
-print(response.text[:500])
 
-print("SUN:", soup.select_one(".sun-data"))
-print("NAMES:", soup.select(".vardadieniai a"))
-print("HOLIDAYS:", soup.select('span[title="Šios dienos šventė"]'))
-print("QUOTE:", soup.select_one('p[title="Patarlė"]'))
+    # DEBUG
+    print("HTML TEST:")
+    print(response.text[:500])
+
+    print("SUN:", soup.select_one(".sun-data"))
+    print("NAMES:", soup.select(".vardadieniai a"))
+    print("HOLIDAYS:", soup.select('span[title="Šios dienos šventė"]'))
+    print("QUOTE:", soup.select_one('p[title="Patarlė"]'))
 
 
     # Saulė
     sun = soup.select_one(".sun-data ul")
-
     sun_text = ""
 
     if sun:
