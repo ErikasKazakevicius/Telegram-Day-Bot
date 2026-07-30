@@ -15,44 +15,40 @@ def get_day_data():
     date_lt = today.strftime("%Y.%m.%d")
 
 
-    # -----------------
-    # Saulė
-    # -----------------
-
+    # SAULĖ
     try:
         sun_url = (
-            f"https://api.sunrise-sunset.org/json"
-            f"?lat=54.6872&lng=25.2797&formatted=0"
-            f"&date={date}"
+            "https://api.sunrise-sunset.org/json"
+            "?lat=54.6872"
+            "&lng=25.2797"
+            "&formatted=0"
         )
 
-        sun = requests.get(sun_url).json()["results"]
+        sun_data = requests.get(sun_url).json()
 
-        sunrise = sun["sunrise"][11:16]
-        sunset = sun["sunset"][11:16]
+        sunrise = sun_data["results"]["sunrise"][11:16]
+        sunset = sun_data["results"]["sunset"][11:16]
 
         sun_text = (
             f"🌅 Tekėjimas: {sunrise}\n"
             f"🌇 Leidimasis: {sunset}"
         )
 
-    except Exception:
+    except Exception as e:
+        print("SUN ERROR:", e)
         sun_text = "Informacija nerasta"
 
 
 
-    # -----------------
-    # Šventės
-    # -----------------
-
+    # ŠVENTĖS
     try:
 
-        holiday_url = (
+        holidays_url = (
             f"https://date.nager.at/api/v3/PublicHolidays/"
             f"{today.year}/LT"
         )
 
-        holidays = requests.get(holiday_url).json()
+        holidays = requests.get(holidays_url).json()
 
         today_holidays = [
             h["localName"]
@@ -60,34 +56,39 @@ def get_day_data():
             if h["date"] == date
         ]
 
-        if today_holidays:
-            holiday_text = "\n".join(today_holidays)
-        else:
-            holiday_text = "Nėra"
+        holiday_text = (
+            "\n".join(today_holidays)
+            if today_holidays
+            else "Nėra"
+        )
 
-    except Exception:
+    except Exception as e:
+
+        print("HOLIDAY ERROR:", e)
         holiday_text = "Informacija nerasta"
 
 
 
-    # -----------------
-    # Vardadieniai
-    # -----------------
-
+    # VARDADIENIAI
     try:
 
-        vardadieniai = requests.get(
+        name_url = (
             f"https://api.abalys.lt/vardadieniai/{date}"
-        ).json()
+        )
 
-        names = vardadieniai.get("names", [])
+        names_data = requests.get(name_url).json()
 
-        if names:
-            names_text = ", ".join(names)
-        else:
-            names_text = "Nėra"
+        names = names_data.get("names", [])
 
-    except Exception:
+        names_text = (
+            ", ".join(names)
+            if names
+            else "Nėra"
+        )
+
+    except Exception as e:
+
+        print("NAME ERROR:", e)
         names_text = "Informacija nerasta"
 
 
@@ -134,6 +135,6 @@ def send_message(text):
 
 if __name__ == "__main__":
 
-    msg = get_day_data()
+    message = get_day_data()
 
-    send_message(msg)
+    send_message(message)
