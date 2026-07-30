@@ -1,7 +1,7 @@
 import requests
 import json
-import random
 import os
+import random
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -13,75 +13,30 @@ CHAT_ID = os.environ["CHAT_ID"]
 TIMEZONE = ZoneInfo("Europe/Vilnius")
 
 
-def get_greeting():
-
+def load_json(filename):
     try:
-        with open(
-            "greetings.json",
-            "r",
-            encoding="utf-8"
-        ) as file:
-
-            data = json.load(file)
-
-        greetings = data.get(
-            "greetings",
-            []
-        )
-
-        if greetings:
-            return random.choice(greetings)
-
-        return "☀️ Nauja diena užkrauta."
+        with open(filename, "r", encoding="utf-8") as file:
+            return json.load(file)
 
     except Exception as e:
-
-        print("Greeting error:", e)
-
-        return "☀️ Nauja diena užkrauta."
+        print(f"{filename} error:", e)
+        return {}
 
 
 
-def get_holidays():
+def get_random_greeting():
 
-    today = datetime.now(TIMEZONE)
+    data = load_json("greetings.json")
 
-    key = today.strftime("%m-%d")
+    greetings = data.get(
+        "greetings",
+        []
+    )
 
+    if greetings:
+        return random.choice(greetings)
 
-    try:
-
-        with open(
-            "holidays.json",
-            "r",
-            encoding="utf-8"
-        ) as file:
-
-            data = json.load(file)
-
-
-        holidays = data.get(
-            key,
-            []
-        )
-
-
-        if holidays:
-
-            return "\n".join(
-                f"🧷 {holiday}"
-                for holiday in holidays
-            )
-
-
-        return "✅ Šiandien nėra oficialių švenčių"
-
-
-    except Exception as e:
-
-        print("Holiday error:", e)
-
-        return "✅ Informacija nerasta"
+    return "☀️ Nauja diena užkrauta. Sistema paleista."
 
 
 
@@ -108,25 +63,15 @@ def get_sun():
         data = response.json()
 
 
-        sunrise = data["results"]["sunrise"]
-        sunset = data["results"]["sunset"]
-
-
         sunrise = datetime.fromisoformat(
-            sunrise.replace(
-                "Z",
-                "+00:00"
-            )
+            data["results"]["sunrise"].replace("Z", "+00:00")
         ).astimezone(
             TIMEZONE
         ).strftime("%H:%M")
 
 
         sunset = datetime.fromisoformat(
-            sunset.replace(
-                "Z",
-                "+00:00"
-            )
+            data["results"]["sunset"].replace("Z", "+00:00")
         ).astimezone(
             TIMEZONE
         ).strftime("%H:%M")
@@ -142,20 +87,51 @@ def get_sun():
 
         print("Sun error:", e)
 
-        return "🌅 Saulės informacija nerasta"
+        return "☀️ Saulės informacija nerasta"
 
 
 
-def create_message():
+def get_holidays():
+
+    data = load_json("holidays.json")
+
 
     today = datetime.now(
         TIMEZONE
-    ).strftime(
-        "%Y.%m.%d"
+    ).strftime("%m-%d")
+
+
+    holidays = data.get(
+        today,
+        []
     )
 
 
-    greeting = get_greeting()
+    if not holidays:
+        return "❌ Šiandien oficialių švenčių nėra"
+
+
+    result = []
+
+    for holiday in holidays:
+
+        result.append(
+            f"✅ {holiday}"
+        )
+
+
+    return "\n".join(result)
+
+
+
+def generate_message():
+
+    today = datetime.now(
+        TIMEZONE
+    ).strftime("%Y.%m.%d")
+
+
+    greeting = get_random_greeting()
 
     sun = get_sun()
 
@@ -198,16 +174,23 @@ def send_message(text):
     )
 
 
-    print(
-        response.text
-    )
+    print("Telegram response:")
+    print(response.text)
 
 
 
 if __name__ == "__main__":
 
-    msg = create_message()
+    print(
+        "Bot started:",
+        datetime.now(TIMEZONE)
+    )
 
-    print(msg)
 
-    send_message(msg)
+    message = generate_message()
+
+
+    print(message)
+
+
+    send_message(message)
