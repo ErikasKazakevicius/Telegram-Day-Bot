@@ -1,5 +1,6 @@
 import os
 import requests
+from bs4 import BeautifulSoup
 from datetime import datetime
 
 
@@ -19,15 +20,34 @@ def send_message(text):
     )
 
 
-today = datetime.now().strftime("%Y-%m-%d")
+# šiandienos data
+today = datetime.now()
+
+date_url = today.strftime("%Y.%m.%d")
+
+url = f"https://day.lt/diena/{date_url}"
+
+
+# pasiimam puslapį
+response = requests.get(url)
+
+soup = BeautifulSoup(response.text, "html.parser")
+
+
+# testui pasiimam visą tekstą
+text = soup.get_text("\n", strip=True)
 
 
 message = f"""
-🌞 Labas rytas!
+🌞 TESTAS
 
-📅 {today}
+URL:
+{url}
 
-🤖 DeiliukasBot veikia!
+Pirmi 1000 simbolių:
+
+{text[:1000]}
 """
+
 
 send_message(message)
