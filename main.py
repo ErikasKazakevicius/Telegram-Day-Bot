@@ -14,12 +14,16 @@ TIMEZONE = ZoneInfo("Europe/Vilnius")
 
 
 def load_json(filename):
+
     try:
+
         with open(filename, "r", encoding="utf-8") as file:
             return json.load(file)
 
     except Exception as e:
+
         print(f"{filename} error:", e)
+
         return {}
 
 
@@ -34,6 +38,7 @@ def get_random_greeting():
     )
 
     if greetings:
+
         return random.choice(greetings)
 
     return "☀️ Nauja diena užkrauta. Sistema paleista."
@@ -78,8 +83,8 @@ def get_sun():
 
 
         return (
-            f"🌅 Tekėjimas: {sunrise}\n"
-            f"🌇 Leidimasis: {sunset}"
+            f"🌅 Teka: {sunrise}\n"
+            f"🌇 Leidžiasi: {sunset}"
         )
 
 
@@ -88,6 +93,73 @@ def get_sun():
         print("Sun error:", e)
 
         return "☀️ Saulės informacija nerasta"
+
+
+
+def get_weather():
+
+    try:
+
+        latitude = 54.6872
+        longitude = 25.2797
+
+
+        url = (
+            "https://api.open-meteo.com/v1/forecast"
+            f"?latitude={latitude}"
+            f"&longitude={longitude}"
+            "&current=temperature_2m,wind_speed_10m"
+            "&daily=temperature_2m_max,temperature_2m_min,"
+            "precipitation_probability_max"
+            "&timezone=Europe/Vilnius"
+        )
+
+
+        response = requests.get(
+            url,
+            timeout=10
+        )
+
+
+        data = response.json()
+
+
+        current = data["current"]
+        daily = data["daily"]
+
+
+        temperature = current["temperature_2m"]
+
+        max_temperature = (
+            daily["temperature_2m_max"][0]
+        )
+
+        min_temperature = (
+            daily["temperature_2m_min"][0]
+        )
+
+        rain_probability = (
+            daily["precipitation_probability_max"][0]
+        )
+
+        wind_speed = current["wind_speed_10m"]
+
+
+        return (
+            f"🌤️ Orai:\n"
+            f"🌡️ Dabar: {temperature:.0f}°C\n"
+            f"🔥 Maks: {max_temperature:.0f}°C\n"
+            f"🥶 Min: {min_temperature:.0f}°C\n"
+            f"🌧️ Lietaus tikimybė: {rain_probability}%\n"
+            f"💨 Vėjas: {wind_speed:.0f} km/h"
+        )
+
+
+    except Exception as e:
+
+        print("Weather error:", e)
+
+        return "🌤️ Orų informacija nerasta"
 
 
 
@@ -108,10 +180,12 @@ def get_holidays():
 
 
     if not holidays:
+
         return "❌ Šiandien oficialių švenčių nėra"
 
 
     result = []
+
 
     for holiday in holidays:
 
@@ -135,6 +209,8 @@ def generate_message():
 
     sun = get_sun()
 
+    weather = get_weather()
+
     holidays = get_holidays()
 
 
@@ -143,6 +219,7 @@ def generate_message():
         f"📅 {today}\n\n"
         f"☀️ Saulė:\n"
         f"{sun}\n\n"
+        f"{weather}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
@@ -175,6 +252,7 @@ def send_message(text):
 
 
     print("Telegram response:")
+
     print(response.text)
 
 
