@@ -531,7 +531,7 @@ def generate_message():
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"Neskausmingos, o vėliau - "
-        f"ir sportiškos dienos!😜🔥"
+        f"ir sportiškos dienos! 😜🔥"
     )
 
     return message
