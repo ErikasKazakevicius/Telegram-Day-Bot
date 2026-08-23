@@ -52,21 +52,19 @@ def get_sun():
         latitude = 54.6872
         longitude = 25.2797
 
-
         url = (
             "https://api.sunrise-sunset.org/json"
             f"?lat={latitude}&lng={longitude}&formatted=0"
         )
-
 
         response = requests.get(
             url,
             timeout=10
         )
 
+        response.raise_for_status()
 
         data = response.json()
-
 
         sunrise = datetime.fromisoformat(
             data["results"]["sunrise"].replace("Z", "+00:00")
@@ -74,19 +72,16 @@ def get_sun():
             TIMEZONE
         ).strftime("%H:%M")
 
-
         sunset = datetime.fromisoformat(
             data["results"]["sunset"].replace("Z", "+00:00")
         ).astimezone(
             TIMEZONE
         ).strftime("%H:%M")
 
-
         return (
             f"🌅 Teka: {sunrise}\n"
             f"🌇 Leidžiasi: {sunset}"
         )
-
 
     except Exception as e:
 
@@ -103,57 +98,55 @@ def get_weather():
         latitude = 54.6872
         longitude = 25.2797
 
-
         url = (
             "https://api.open-meteo.com/v1/forecast"
             f"?latitude={latitude}"
             f"&longitude={longitude}"
-            "&current=temperature_2m,wind_speed_10m"
-            "&daily=temperature_2m_max,temperature_2m_min,"
-            "precipitation_probability_max"
+            "&hourly=temperature_2m,precipitation_probability"
             "&timezone=Europe/Vilnius"
+            "&forecast_days=1"
         )
-
 
         response = requests.get(
             url,
             timeout=10
         )
 
+        response.raise_for_status()
 
         data = response.json()
 
+        times = data["hourly"]["time"]
+        temperatures = data["hourly"]["temperature_2m"]
+        rain_probabilities = data["hourly"]["precipitation_probability"]
 
-        current = data["current"]
-        daily = data["daily"]
+        result = []
 
+        for i, time_string in enumerate(times):
 
-        temperature = current["temperature_2m"]
+            hour = int(time_string[11:13])
 
-        max_temperature = (
-            daily["temperature_2m_max"][0]
-        )
+            if 6 <= hour <= 22:
 
-        min_temperature = (
-            daily["temperature_2m_min"][0]
-        )
+                temperature = temperatures[i]
+                rain_probability = rain_probabilities[i]
 
-        rain_probability = (
-            daily["precipitation_probability_max"][0]
-        )
+                sign = "+" if temperature >= 0 else ""
 
-        wind_speed = current["wind_speed_10m"]
+                result.append(
+                    f"{hour:02d}:00 - "
+                    f"{sign}{temperature:.0f}°C ir "
+                    f"{rain_probability}% 🌧️"
+                )
 
+        if not result:
+
+            return "🌤️ Orų informacija nerasta"
 
         return (
-            f"🌤️ Orai:\n"
-            f"🌡️ Dabar: {temperature:.0f}°C\n"
-            f"🔥 Maks: {max_temperature:.0f}°C\n"
-            f"🥶 Min: {min_temperature:.0f}°C\n"
-            f"🌧️ Lietaus tikimybė: {rain_probability}%\n"
-            f"💨 Vėjas: {wind_speed:.0f} km/h"
+            "🌧️ Lietaus ir temperatūros prognozė:\n"
+            + "\n".join(result)
         )
-
 
     except Exception as e:
 
@@ -167,32 +160,26 @@ def get_holidays():
 
     data = load_json("holidays.json")
 
-
     today = datetime.now(
         TIMEZONE
     ).strftime("%m-%d")
-
 
     holidays = data.get(
         today,
         []
     )
 
-
     if not holidays:
 
         return "❌ Šiandien oficialių švenčių nėra"
 
-
     result = []
-
 
     for holiday in holidays:
 
         result.append(
             f"🧷 {holiday}"
         )
-
 
     return "\n".join(result)
 
@@ -204,7 +191,6 @@ def generate_message():
         TIMEZONE
     ).strftime("%Y.%m.%d")
 
-
     greeting = get_random_greeting()
 
     sun = get_sun()
@@ -212,7 +198,6 @@ def generate_message():
     weather = get_weather()
 
     holidays = get_holidays()
-
 
     message = (
         f"{greeting}\n\n"
@@ -225,7 +210,6 @@ def generate_message():
         f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
     )
 
-
     return message
 
 
@@ -237,12 +221,10 @@ def send_message(text):
         f"bot{TOKEN}/sendMessage"
     )
 
-
     payload = {
         "chat_id": CHAT_ID,
         "text": text
     }
-
 
     response = requests.post(
         url,
@@ -250,9 +232,7 @@ def send_message(text):
         timeout=10
     )
 
-
     print("Telegram response:")
-
     print(response.text)
 
 
@@ -264,11 +244,8 @@ if __name__ == "__main__":
         datetime.now(TIMEZONE)
     )
 
-
     message = generate_message()
 
-
     print(message)
-
 
     send_message(message)
