@@ -3,14 +3,15 @@ import json
 import os
 import random
 import math
-import re
+
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
+
+from bs4 import BeautifulSoup
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
-
 
 TIMEZONE = ZoneInfo("Europe/Vilnius")
 
@@ -54,7 +55,10 @@ def get_sun():
         latitude = 54.6872
         longitude = 25.2797
 
-        today = datetime.now(TIMEZONE).date()
+        today = datetime.now(
+            TIMEZONE
+        ).date()
+
         yesterday = today - timedelta(days=1)
 
         url = (
@@ -91,37 +95,52 @@ def get_sun():
         yesterday_data = yesterday_response.json()
 
         sunrise = datetime.fromisoformat(
-            data["results"]["sunrise"].replace("Z", "+00:00")
+            data["results"]["sunrise"].replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
             TIMEZONE
         )
 
         sunset = datetime.fromisoformat(
-            data["results"]["sunset"].replace("Z", "+00:00")
+            data["results"]["sunset"].replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
             TIMEZONE
         )
 
         yesterday_sunrise = datetime.fromisoformat(
-            yesterday_data["results"]["sunrise"].replace("Z", "+00:00")
+            yesterday_data["results"]["sunrise"].replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
             TIMEZONE
         )
 
         yesterday_sunset = datetime.fromisoformat(
-            yesterday_data["results"]["sunset"].replace("Z", "+00:00")
+            yesterday_data["results"]["sunset"].replace(
+                "Z",
+                "+00:00"
+            )
         ).astimezone(
             TIMEZONE
         )
 
-        today_day_length = sunset - sunrise
+        today_day_length = (
+            sunset - sunrise
+        )
 
         yesterday_day_length = (
             yesterday_sunset - yesterday_sunrise
         )
 
         difference = (
-            today_day_length - yesterday_day_length
+            today_day_length
+            - yesterday_day_length
         )
 
         difference_seconds = int(
@@ -135,8 +154,13 @@ def get_sun():
         minutes = absolute_seconds // 60
         seconds = absolute_seconds % 60
 
-        sunrise_text = sunrise.strftime("%H:%M")
-        sunset_text = sunset.strftime("%H:%M")
+        sunrise_text = sunrise.strftime(
+            "%H:%M"
+        )
+
+        sunset_text = sunset.strftime(
+            "%H:%M"
+        )
 
         if difference_seconds > 0:
 
@@ -166,7 +190,10 @@ def get_sun():
 
     except Exception as e:
 
-        print("Sun error:", e)
+        print(
+            "Sun error:",
+            e
+        )
 
         return "☀️ Saulės informacija nerasta"
 
@@ -198,21 +225,36 @@ def get_weather():
         data = response.json()
 
         times = data["hourly"]["time"]
-        temperatures = data["hourly"]["temperature_2m"]
-        rain_probabilities = data["hourly"]["precipitation_probability"]
+
+        temperatures = (
+            data["hourly"]["temperature_2m"]
+        )
+
+        rain_probabilities = (
+            data["hourly"]["precipitation_probability"]
+        )
 
         result = []
 
         for i, time_string in enumerate(times):
 
-            hour = int(time_string[11:13])
+            hour = int(
+                time_string[11:13]
+            )
 
             if 6 <= hour <= 22:
 
                 temperature = temperatures[i]
-                rain_probability = rain_probabilities[i]
 
-                sign = "+" if temperature >= 0 else ""
+                rain_probability = (
+                    rain_probabilities[i]
+                )
+
+                sign = (
+                    "+"
+                    if temperature >= 0
+                    else ""
+                )
 
                 result.append(
                     f"{hour:02d}:00 - "
@@ -222,7 +264,9 @@ def get_weather():
 
         if not result:
 
-            return "🌤️ Orų informacija nerasta"
+            return (
+                "🌤️ Orų informacija nerasta"
+            )
 
         return (
             "🌧️ Lietaus ir temperatūros prognozė:\n"
@@ -231,9 +275,14 @@ def get_weather():
 
     except Exception as e:
 
-        print("Weather error:", e)
+        print(
+            "Weather error:",
+            e
+        )
 
-        return "🌤️ Orų informacija nerasta"
+        return (
+            "🌤️ Orų informacija nerasta"
+        )
 
 
 
@@ -241,7 +290,9 @@ def get_year_progress():
 
     try:
 
-        now = datetime.now(TIMEZONE)
+        now = datetime.now(
+            TIMEZONE
+        )
 
         year = now.year
 
@@ -270,7 +321,8 @@ def get_year_progress():
         ).days + 1
 
         percentage = (
-            day_of_year / total_days
+            day_of_year
+            / total_days
         ) * 100
 
         days_until_next_year = (
@@ -286,23 +338,31 @@ def get_year_progress():
         ).date()
 
         days_until_christmas = (
-            christmas - now.date()
+            christmas
+            - now.date()
         ).days
 
         return (
             f"📊 Metų progresas\n\n"
-            f"💀 Jau prapisom {percentage:.1f}% metų 😎\n"
+            f"💀 Jau prapisom "
+            f"{percentage:.1f}% metų 😎\n"
             f"⏳ Iki {year + 1} metų liko "
             f"{days_until_next_year} d. 🎆🍾\n"
             f"🎄 Iki Kalėdų liko tik "
-            f"{days_until_christmas} d. 🎅🎁🎄😎"
+            f"{days_until_christmas} d. "
+            f"🎅🎁🎄😎"
         )
 
     except Exception as e:
 
-        print("Year progress error:", e)
+        print(
+            "Year progress error:",
+            e
+        )
 
-        return "📊 Metų progresas nerastas"
+        return (
+            "📊 Metų progresas nerastas"
+        )
 
 
 
@@ -333,23 +393,28 @@ def get_moon():
         )
 
         days_since_new_moon = (
-            current_datetime - known_new_moon
+            current_datetime
+            - known_new_moon
         ).total_seconds() / 86400
 
         synodic_month = 29.53058867
 
         moon_age = (
-            days_since_new_moon % synodic_month
+            days_since_new_moon
+            % synodic_month
         )
 
         illumination = (
             (
-                1 - math.cos(
-                    2 * math.pi
+                1
+                - math.cos(
+                    2
+                    * math.pi
                     * moon_age
                     / synodic_month
                 )
-            ) / 2
+            )
+            / 2
         ) * 100
 
         illumination = round(
@@ -397,12 +462,15 @@ def get_moon():
             emoji = "🌘"
 
         days_to_full_moon = (
-            14.76529 - moon_age
+            14.76529
+            - moon_age
         )
 
         if days_to_full_moon <= 0:
 
-            days_to_full_moon += synodic_month
+            days_to_full_moon += (
+                synodic_month
+            )
 
         days_to_full_moon = round(
             days_to_full_moon
@@ -410,7 +478,8 @@ def get_moon():
 
         return (
             f"🌙 Mėnulis\n\n"
-            f"{emoji} Fazė {illumination}%\n"
+            f"{emoji} Fazė "
+            f"{illumination}%\n"
             f"✨ {phase}\n"
             f"📅 Iki pilnaties ~"
             f"{days_to_full_moon} dienų"
@@ -418,9 +487,14 @@ def get_moon():
 
     except Exception as e:
 
-        print("Moon error:", e)
+        print(
+            "Moon error:",
+            e
+        )
 
-        return "🌙 Mėnulio informacija nerasta"
+        return (
+            "🌙 Mėnulio informacija nerasta"
+        )
 
 
 
@@ -430,132 +504,217 @@ def get_name_days():
 
         today = datetime.now(
             TIMEZONE
-        ).strftime("%Y.%m.%d")
+        ).strftime(
+            "%Y.%m.%d"
+        )
 
-        url = f"https://day.lt/diena/{today}"
+        url = (
+            f"https://day.lt/diena/{today}"
+        )
 
         response = requests.get(
             url,
             timeout=10,
             headers={
-                "User-Agent": "Mozilla/5.0"
+                "User-Agent": (
+                    "Mozilla/5.0 "
+                    "(Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) "
+                    "Chrome/150.0 "
+                    "Safari/537.36"
+                )
             }
         )
 
         response.raise_for_status()
 
-        html = response.text
+        soup = BeautifulSoup(
+            response.text,
+            "html.parser"
+        )
 
-        # Pašaliname script ir style blokus
+        # Visas puslapio tekstas
+        # naudojamas tik diagnostikai
 
-        html = re.sub(
-            r"<script.*?</script>",
+        page_text = soup.get_text(
             " ",
-            html,
-            flags=re.IGNORECASE | re.DOTALL
+            strip=True
         )
 
-        html = re.sub(
-            r"<style.*?</style>",
-            " ",
-            html,
-            flags=re.IGNORECASE | re.DOTALL
+        print(
+            "day.lt page loaded:",
+            len(page_text),
+            "characters"
         )
 
-        # HTML -> paprastas tekstas
+        # Ieškome elemento, kuriame yra
+        # vardadienių informacija.
 
-        text = re.sub(
-            r"<[^>]+>",
-            " ",
-            html
-        )
+        candidates = []
 
-        text = text.replace(
-            "&nbsp;",
-            " "
-        )
+        for element in soup.find_all(
+            ["div", "p", "span", "section", "li"]
+        ):
 
-        text = text.replace(
-            "&amp;",
-            "&"
-        )
-
-        text = re.sub(
-            r"\s+",
-            " ",
-            text
-        ).strip()
-
-        weekday_names = [
-            "PIRMADIENIS",
-            "ANTRADIENIS",
-            "TREČIADIENIS",
-            "KETVIRTADIENIS",
-            "PENKTADIENIS",
-            "ŠEŠTADIENIS",
-            "SEKMADIENIS"
-        ]
-
-        weekday = weekday_names[
-            datetime.now(TIMEZONE).weekday()
-        ]
-
-        pattern = (
-            rf"\b{weekday}\b"
-            r"\s+"
-            r"(.{1,250}?)"
-            r"\s+"
-            r"(?:Baltijos|Tarptautinė|Europos|"
-            r"Nacionalinė|Pasaulinė|Internautų|"
-            r"Tinginiui)"
-        )
-
-        match = re.search(
-            pattern,
-            text,
-            re.IGNORECASE
-        )
-
-        if match:
-
-            names_text = match.group(1).strip()
-
-            names_text = re.sub(
-                r"\b\d+\b",
-                "",
-                names_text
+            text = element.get_text(
+                " ",
+                strip=True
             )
 
-            names_text = re.sub(
-                r"\s+",
-                " ",
-                names_text
-            ).strip()
+            if not text:
+                continue
 
-            if names_text:
+            lower_text = text.lower()
+
+            if (
+                "vardadien" in lower_text
+                or "vardai" in lower_text
+            ):
+
+                candidates.append(
+                    element
+                )
+
+        # Pirmiausia bandome rasti trumpą
+        # vardadienių bloką.
+
+        for element in candidates:
+
+            text = element.get_text(
+                " ",
+                strip=True
+            )
+
+            if len(text) > 500:
+                continue
+
+            links = element.find_all(
+                "a"
+            )
+
+            names = []
+
+            for link in links:
+
+                name = link.get_text(
+                    " ",
+                    strip=True
+                )
+
+                if (
+                    name
+                    and 2 <= len(name) <= 30
+                    and name[0].isupper()
+                ):
+
+                    names.append(
+                        name
+                    )
+
+            # Pašaliname dublikatus
+
+            unique_names = []
+
+            for name in names:
+
+                if name not in unique_names:
+
+                    unique_names.append(
+                        name
+                    )
+
+            if unique_names:
 
                 return (
                     "🎂 Vardadieniai:\n"
-                    f"{names_text}"
+                    + ", ".join(
+                        unique_names
+                    )
                 )
 
-        return "🎂 Vardadienių informacija nerasta"
+        # Atsarginis variantas:
+        # ieškome nuorodų visame puslapyje.
+
+        all_links = soup.find_all(
+            "a"
+        )
+
+        possible_names = []
+
+        for link in all_links:
+
+            name = link.get_text(
+                " ",
+                strip=True
+            )
+
+            if not name:
+                continue
+
+            if (
+                2 <= len(name) <= 30
+                and name[0].isupper()
+                and not any(
+                    char.isdigit()
+                    for char in name
+                )
+            ):
+
+                possible_names.append(
+                    name
+                )
+
+        unique_names = []
+
+        for name in possible_names:
+
+            if name not in unique_names:
+
+                unique_names.append(
+                    name
+                )
+
+        # Jei randame bent kelis potencialius vardus,
+        # paimame pirmuosius.
+
+        if len(unique_names) >= 2:
+
+            return (
+                "🎂 Vardadieniai:\n"
+                + ", ".join(
+                    unique_names[:10]
+                )
+            )
+
+        return (
+            "🎂 Vardadienių informacija nerasta"
+        )
 
     except Exception as e:
 
-        print("Name days error:", e)
+        print(
+            "Name days error:",
+            e
+        )
 
-        return "🎂 Vardadienių informacija nerasta"
+        return (
+            "🎂 Vardadienių informacija nerasta"
+        )
 
 
 
 def get_holidays():
 
-    data = load_json("holidays.json")
+    data = load_json(
+        "holidays.json"
+    )
 
     today = datetime.now(
         TIMEZONE
-    ).strftime("%m-%d")
+    ).strftime(
+        "%m-%d"
+    )
 
     holidays = data.get(
         today,
@@ -564,7 +723,10 @@ def get_holidays():
 
     if not holidays:
 
-        return "❌ Šiandien oficialių švenčių nėra"
+        return (
+            "❌ Šiandien oficialių "
+            "švenčių nėra"
+        )
 
     result = []
 
@@ -574,7 +736,9 @@ def get_holidays():
             f"🧷 {holiday}"
         )
 
-    return "\n".join(result)
+    return "\n".join(
+        result
+    )
 
 
 
@@ -582,7 +746,9 @@ def generate_message():
 
     today = datetime.now(
         TIMEZONE
-    ).strftime("%Y.%m.%d")
+    ).strftime(
+        "%Y.%m.%d"
+    )
 
     greeting = get_random_greeting()
 
@@ -609,7 +775,8 @@ def generate_message():
         f"{name_days}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
-        f"Neskausmingos, o vėliau - ir sportiškos dienos!😜🔥"
+        f"Neskausmingos, o vėliau - "
+        f"ir sportiškos dienos!😜🔥"
     )
 
     return message
@@ -634,8 +801,13 @@ def send_message(text):
         timeout=10
     )
 
-    print("Telegram response:")
-    print(response.text)
+    print(
+        "Telegram response:"
+    )
+
+    print(
+        response.text
+    )
 
 
 
@@ -643,11 +815,17 @@ if __name__ == "__main__":
 
     print(
         "Bot started:",
-        datetime.now(TIMEZONE)
+        datetime.now(
+            TIMEZONE
+        )
     )
 
     message = generate_message()
 
-    print(message)
+    print(
+        message
+    )
 
-    send_message(message)
+    send_message(
+        message
+    )
