@@ -152,7 +152,9 @@ def get_sun():
 
         else:
 
-            comparison = "🟰 Dienos ilgis toks pats kaip vakar"
+            comparison = (
+                "🟰 Dienos ilgis toks pats kaip vakar"
+            )
 
         return (
             f"🌅 Teka: {sunrise_text}\n"
@@ -221,7 +223,7 @@ def get_weather():
             return "🌤️ Orų informacija nerasta"
 
         return (
-            "Lietaus ir temperatūros prognozė Vilniuje šiandien:\n"
+            "🌧️ Lietaus ir temperatūros prognozė:\n"
             + "\n".join(result)
         )
 
@@ -230,6 +232,75 @@ def get_weather():
         print("Weather error:", e)
 
         return "🌤️ Orų informacija nerasta"
+
+
+
+def get_year_progress():
+
+    try:
+
+        now = datetime.now(TIMEZONE)
+
+        year = now.year
+
+        start_of_year = datetime(
+            year,
+            1,
+            1,
+            tzinfo=TIMEZONE
+        )
+
+        start_of_next_year = datetime(
+            year + 1,
+            1,
+            1,
+            tzinfo=TIMEZONE
+        )
+
+        total_days = (
+            start_of_next_year.date()
+            - start_of_year.date()
+        ).days
+
+        day_of_year = (
+            now.date()
+            - start_of_year.date()
+        ).days + 1
+
+        percentage = (
+            day_of_year / total_days
+        ) * 100
+
+        days_until_next_year = (
+            start_of_next_year.date()
+            - now.date()
+        ).days
+
+        christmas = datetime(
+            year,
+            12,
+            25,
+            tzinfo=TIMEZONE
+        ).date()
+
+        days_until_christmas = (
+            christmas - now.date()
+        ).days
+
+        return (
+            f"📊 Metų progresas\n\n"
+            f"💀 Jau prapisom {percentage:.1f}% metų 😎\n"
+            f"⏳ Iki {year + 1} metų liko "
+            f"{days_until_next_year} dienų 🎆🍾\n"
+            f"🎄 Iki Kalėdų liko tik "
+            f"{days_until_christmas} dienos 🎅🎁🎄😎"
+        )
+
+    except Exception as e:
+
+        print("Year progress error:", e)
+
+        return "📊 Metų progresas nerastas"
 
 
 
@@ -274,6 +345,8 @@ def generate_message():
 
     weather = get_weather()
 
+    year_progress = get_year_progress()
+
     holidays = get_holidays()
 
     message = (
@@ -282,6 +355,7 @@ def generate_message():
         f"☀️ Saulė:\n"
         f"{sun}\n\n"
         f"{weather}\n\n"
+        f"{year_progress}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
