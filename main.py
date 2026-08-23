@@ -2,7 +2,7 @@ import requests
 import json
 import os
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 
@@ -52,9 +52,23 @@ def get_sun():
         latitude = 54.6872
         longitude = 25.2797
 
+        today = datetime.now(TIMEZONE).date()
+        yesterday = today - timedelta(days=1)
+
         url = (
             "https://api.sunrise-sunset.org/json"
-            f"?lat={latitude}&lng={longitude}&formatted=0"
+            f"?lat={latitude}"
+            f"&lng={longitude}"
+            f"&date={today}"
+            "&formatted=0"
+        )
+
+        yesterday_url = (
+            "https://api.sunrise-sunset.org/json"
+            f"?lat={latitude}"
+            f"&lng={longitude}"
+            f"&date={yesterday}"
+            "&formatted=0"
         )
 
         response = requests.get(
@@ -64,23 +78,86 @@ def get_sun():
 
         response.raise_for_status()
 
+        yesterday_response = requests.get(
+            yesterday_url,
+            timeout=10
+        )
+
+        yesterday_response.raise_for_status()
+
         data = response.json()
+        yesterday_data = yesterday_response.json()
 
         sunrise = datetime.fromisoformat(
             data["results"]["sunrise"].replace("Z", "+00:00")
         ).astimezone(
             TIMEZONE
-        ).strftime("%H:%M")
+        )
 
         sunset = datetime.fromisoformat(
             data["results"]["sunset"].replace("Z", "+00:00")
         ).astimezone(
             TIMEZONE
-        ).strftime("%H:%M")
+        )
+
+        yesterday_sunrise = datetime.fromisoformat(
+            yesterday_data["results"]["sunrise"].replace("Z", "+00:00")
+        ).astimezone(
+            TIMEZONE
+        )
+
+        yesterday_sunset = datetime.fromisoformat(
+            yesterday_data["results"]["sunset"].replace("Z", "+00:00")
+        ).astimezone(
+            TIMEZONE
+        )
+
+        today_day_length = sunset - sunrise
+
+        yesterday_day_length = (
+            yesterday_sunset - yesterday_sunrise
+        )
+
+        difference = (
+            today_day_length - yesterday_day_length
+        )
+
+        difference_seconds = int(
+            difference.total_seconds()
+        )
+
+        absolute_seconds = abs(
+            difference_seconds
+        )
+
+        minutes = absolute_seconds // 60
+        seconds = absolute_seconds % 60
+
+        sunrise_text = sunrise.strftime("%H:%M")
+        sunset_text = sunset.strftime("%H:%M")
+
+        if difference_seconds > 0:
+
+            comparison = (
+                f"📈 Diena {minutes} min. "
+                f"{seconds:02d} sek. ilgesnė nei vakar"
+            )
+
+        elif difference_seconds < 0:
+
+            comparison = (
+                f"📉 Diena {minutes} min. "
+                f"{seconds:02d} sek. trumpesnė nei vakar"
+            )
+
+        else:
+
+            comparison = "🟰 Dienos ilgis toks pats kaip vakar"
 
         return (
-            f"🌅 Teka: {sunrise}\n"
-            f"🌇 Leidžiasi: {sunset}"
+            f"🌅 Teka: {sunrise_text}\n"
+            f"🌇 Leidžiasi: {sunset_text}\n"
+            f"{comparison}"
         )
 
     except Exception as e:
@@ -144,7 +221,7 @@ def get_weather():
             return "🌤️ Orų informacija nerasta"
 
         return (
-            "🌧️ Lietaus ir temperatūros prognozė:\n"
+            "Lietaus ir temperatūros prognozė Vilniuje šiandien:\n"
             + "\n".join(result)
         )
 
