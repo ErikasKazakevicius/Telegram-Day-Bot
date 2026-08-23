@@ -423,100 +423,6 @@ def get_moon():
 
 
 
-def get_wikipedia_fact():
-
-    try:
-
-        url = (
-            "https://lt.wikipedia.org/w/api.php"
-        )
-
-        params = {
-            "action": "query",
-            "generator": "random",
-            "grnnamespace": 0,
-            "prop": "extracts",
-            "exintro": 1,
-            "explaintext": 1,
-            "format": "json",
-            "grnlimit": 1
-        }
-
-        response = requests.get(
-            url,
-            params=params,
-            timeout=10
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        pages = data["query"]["pages"]
-
-        page = next(
-            iter(pages.values())
-        )
-
-        title = page.get(
-            "title",
-            "Nežinomas straipsnis"
-        )
-
-        extract = page.get(
-            "extract",
-            ""
-        ).strip()
-
-        if not extract:
-
-            return (
-                "🧠 Dienos WTF faktas\n\n"
-                "Wikipedia šiandien nusprendė nieko nepasakoti. 💀"
-            )
-
-        # Paimame tik pirmą pastraipą
-        # ir apribojame ilgį Telegram žinutei.
-
-        if len(extract) > 500:
-
-            extract = extract[:500].rsplit(
-                " ",
-                1
-            )[0] + "..."
-
-        comments = [
-            "Ir mes vis dar nesugebam normaliai prisiminti slaptažodžio. 💀",
-            "Mokslas nuėjo toli. Mes – nelabai. 💀",
-            "Dabar gali apsimesti, kad šitą žinojai. 😎",
-            "Svarbi informacija, kurios šiandien tikrai neprireiks. 💀",
-            "Štai kam žmonija išleido savo intelektą. 🧠💀",
-            "Dabar tavo gyvenimas oficialiai tapo 0.3% prasmingesnis. 😎"
-        ]
-
-        comment = random.choice(
-            comments
-        )
-
-        return (
-            f"🧠 Dienos WTF faktas\n\n"
-            f"📚 {title}\n\n"
-            f"{extract}\n\n"
-            f"{comment}"
-        )
-
-    except Exception as e:
-
-        print("Wikipedia error:", e)
-
-        return (
-            "🧠 Dienos WTF faktas\n\n"
-            "Wikipedia šiandien nepasiekiama. "
-            "Net internetas kartais nori miego. 💀"
-        )
-
-
-
 def get_holidays():
 
     data = load_json("holidays.json")
@@ -562,8 +468,6 @@ def generate_message():
 
     moon = get_moon()
 
-    fact = get_wikipedia_fact()
-
     holidays = get_holidays()
 
     message = (
@@ -574,7 +478,6 @@ def generate_message():
         f"{weather}\n\n"
         f"{year_progress}\n\n"
         f"{moon}\n\n"
-        f"{fact}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
