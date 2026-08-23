@@ -3,6 +3,7 @@ import json
 import os
 import random
 import math
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -423,6 +424,102 @@ def get_moon():
 
 
 
+def get_name_days():
+
+    try:
+
+        today = datetime.now(
+            TIMEZONE
+        ).strftime("%Y.%m.%d")
+
+        url = (
+            f"https://day.lt/diena/{today}"
+        )
+
+        response = requests.get(
+            url,
+            timeout=10,
+            headers={
+                "User-Agent": "Mozilla/5.0"
+            }
+        )
+
+        response.raise_for_status()
+
+        html = response.text
+
+        # Išvalome HTML tagus
+        text = re.sub(
+            r"<[^>]+>",
+            " ",
+            html
+        )
+
+        # Išvalome HTML entity
+        text = text.replace(
+            "&nbsp;",
+            " "
+        )
+
+        # Surandame datos dienos vardadienių sekciją.
+        # day.lt puslapyje vardai eina po savaitės dienos.
+
+        weekday_names = [
+            "PIRMADIENIS",
+            "ANTRADIENIS",
+            "TREČIADIENIS",
+            "KETVIRTADIENIS",
+            "PENKTADIENIS",
+            "ŠEŠTADIENIS",
+            "SEKMADIENIS"
+        ]
+
+        weekday = (
+            weekday_names[
+                datetime.now(TIMEZONE).weekday()
+            ]
+        )
+
+        pattern = (
+            weekday
+            + r"\s+"
+            + r"([A-ZĄČĘĖĮŠŲŪŽ][A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž\-]*(?:\s+[A-ZĄČĘĖĮŠŲŪŽ][A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž\-]*){0,10})"
+        )
+
+        match = re.search(
+            pattern,
+            text
+        )
+
+        if match:
+
+            names_text = match.group(1).strip()
+
+            # Pašaliname galimus nereikalingus tekstus
+            names_text = re.split(
+                r"\s+(?:Tarptautinė|Europos|Nacionalinė|Pasaulinė|Tarptautinės|Šiandien|Rytoj)\b",
+                names_text
+            )[0].strip()
+
+            names = names_text.split()
+
+            if names:
+
+                return (
+                    "🎂 Vardadieniai:\n"
+                    + ", ".join(names)
+                )
+
+        return "🎂 Vardadieniai nerasti"
+
+    except Exception as e:
+
+        print("Name days error:", e)
+
+        return "🎂 Vardadienių informacija nerasta"
+
+
+
 def get_holidays():
 
     data = load_json("holidays.json")
@@ -468,6 +565,8 @@ def generate_message():
 
     moon = get_moon()
 
+    name_days = get_name_days()
+
     holidays = get_holidays()
 
     message = (
@@ -478,9 +577,10 @@ def generate_message():
         f"{weather}\n\n"
         f"{year_progress}\n\n"
         f"{moon}\n\n"
+        f"{name_days}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
-        f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
+        f"Neskausmingos, o vėliau - ir sportiškos dienos!😜🔥"
     )
 
     return message
