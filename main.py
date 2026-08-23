@@ -432,9 +432,7 @@ def get_name_days():
             TIMEZONE
         ).strftime("%Y.%m.%d")
 
-        url = (
-            f"https://day.lt/diena/{today}"
-        )
+        url = f"https://day.lt/diena/{today}"
 
         response = requests.get(
             url,
@@ -448,21 +446,45 @@ def get_name_days():
 
         html = response.text
 
-        # Išvalome HTML tagus
+        # Pašaliname script ir style blokus
+
+        html = re.sub(
+            r"<script.*?</script>",
+            " ",
+            html,
+            flags=re.IGNORECASE | re.DOTALL
+        )
+
+        html = re.sub(
+            r"<style.*?</style>",
+            " ",
+            html,
+            flags=re.IGNORECASE | re.DOTALL
+        )
+
+        # HTML -> paprastas tekstas
+
         text = re.sub(
             r"<[^>]+>",
             " ",
             html
         )
 
-        # Išvalome HTML entity
         text = text.replace(
             "&nbsp;",
             " "
         )
 
-        # Surandame datos dienos vardadienių sekciją.
-        # day.lt puslapyje vardai eina po savaitės dienos.
+        text = text.replace(
+            "&amp;",
+            "&"
+        )
+
+        text = re.sub(
+            r"\s+",
+            " ",
+            text
+        ).strip()
 
         weekday_names = [
             "PIRMADIENIS",
@@ -474,43 +496,50 @@ def get_name_days():
             "SEKMADIENIS"
         ]
 
-        weekday = (
-            weekday_names[
-                datetime.now(TIMEZONE).weekday()
-            ]
-        )
+        weekday = weekday_names[
+            datetime.now(TIMEZONE).weekday()
+        ]
 
         pattern = (
-            weekday
-            + r"\s+"
-            + r"([A-ZĄČĘĖĮŠŲŪŽ][A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž\-]*(?:\s+[A-ZĄČĘĖĮŠŲŪŽ][A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž\-]*){0,10})"
+            rf"\b{weekday}\b"
+            r"\s+"
+            r"(.{1,250}?)"
+            r"\s+"
+            r"(?:Baltijos|Tarptautinė|Europos|"
+            r"Nacionalinė|Pasaulinė|Internautų|"
+            r"Tinginiui)"
         )
 
         match = re.search(
             pattern,
-            text
+            text,
+            re.IGNORECASE
         )
 
         if match:
 
             names_text = match.group(1).strip()
 
-            # Pašaliname galimus nereikalingus tekstus
-            names_text = re.split(
-                r"\s+(?:Tarptautinė|Europos|Nacionalinė|Pasaulinė|Tarptautinės|Šiandien|Rytoj)\b",
+            names_text = re.sub(
+                r"\b\d+\b",
+                "",
                 names_text
-            )[0].strip()
+            )
 
-            names = names_text.split()
+            names_text = re.sub(
+                r"\s+",
+                " ",
+                names_text
+            ).strip()
 
-            if names:
+            if names_text:
 
                 return (
                     "🎂 Vardadieniai:\n"
-                    + ", ".join(names)
+                    f"{names_text}"
                 )
 
-        return "🎂 Vardadieniai nerasti"
+        return "🎂 Vardadienių informacija nerasta"
 
     except Exception as e:
 
