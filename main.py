@@ -2,6 +2,7 @@ import requests
 import json
 import os
 import random
+import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -291,9 +292,9 @@ def get_year_progress():
             f"📊 Metų progresas\n\n"
             f"💀 Jau prapisom {percentage:.1f}% metų 😎\n"
             f"⏳ Iki {year + 1} metų liko "
-            f"{days_until_next_year} dienų 🎆🍾\n"
+            f"{days_until_next_year} d. 🎆🍾\n"
             f"🎄 Iki Kalėdų liko tik "
-            f"{days_until_christmas} dienos 🎅🎁🎄😎"
+            f"{days_until_christmas} d. 🎅🎁🎄😎"
         )
 
     except Exception as e:
@@ -301,6 +302,218 @@ def get_year_progress():
         print("Year progress error:", e)
 
         return "📊 Metų progresas nerastas"
+
+
+
+def get_moon():
+
+    try:
+
+        today = datetime.now(
+            TIMEZONE
+        ).date()
+
+        known_new_moon = datetime(
+            2000,
+            1,
+            6,
+            18,
+            14,
+            tzinfo=ZoneInfo("UTC")
+        )
+
+        current_datetime = datetime(
+            today.year,
+            today.month,
+            today.day,
+            tzinfo=TIMEZONE
+        ).astimezone(
+            ZoneInfo("UTC")
+        )
+
+        days_since_new_moon = (
+            current_datetime - known_new_moon
+        ).total_seconds() / 86400
+
+        synodic_month = 29.53058867
+
+        moon_age = (
+            days_since_new_moon % synodic_month
+        )
+
+        illumination = (
+            (
+                1 - math.cos(
+                    2 * math.pi
+                    * moon_age
+                    / synodic_month
+                )
+            ) / 2
+        ) * 100
+
+        illumination = round(
+            illumination
+        )
+
+        if moon_age < 1.84566:
+
+            phase = "Jaunatis"
+            emoji = "🌑"
+
+        elif moon_age < 7.38264:
+
+            phase = "Augantis Mėnulis"
+            emoji = "🌒"
+
+        elif moon_age < 9.22830:
+
+            phase = "Pirmasis ketvirtis"
+            emoji = "🌓"
+
+        elif moon_age < 14.76529:
+
+            phase = "Augantis Mėnulis"
+            emoji = "🌔"
+
+        elif moon_age < 16.61095:
+
+            phase = "Pilnatis"
+            emoji = "🌕"
+
+        elif moon_age < 22.14793:
+
+            phase = "Dilstantis Mėnulis"
+            emoji = "🌖"
+
+        elif moon_age < 23.99359:
+
+            phase = "Paskutinis ketvirtis"
+            emoji = "🌗"
+
+        else:
+
+            phase = "Dilstantis Mėnulis"
+            emoji = "🌘"
+
+        days_to_full_moon = (
+            14.76529 - moon_age
+        )
+
+        if days_to_full_moon <= 0:
+
+            days_to_full_moon += synodic_month
+
+        days_to_full_moon = round(
+            days_to_full_moon
+        )
+
+        return (
+            f"🌙 Mėnulis\n\n"
+            f"{emoji} Fazė {illumination}%\n"
+            f"✨ {phase}\n"
+            f"📅 Iki pilnaties ~"
+            f"{days_to_full_moon} dienų"
+        )
+
+    except Exception as e:
+
+        print("Moon error:", e)
+
+        return "🌙 Mėnulio informacija nerasta"
+
+
+
+def get_wikipedia_fact():
+
+    try:
+
+        url = (
+            "https://lt.wikipedia.org/w/api.php"
+        )
+
+        params = {
+            "action": "query",
+            "generator": "random",
+            "grnnamespace": 0,
+            "prop": "extracts",
+            "exintro": 1,
+            "explaintext": 1,
+            "format": "json",
+            "grnlimit": 1
+        }
+
+        response = requests.get(
+            url,
+            params=params,
+            timeout=10
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        pages = data["query"]["pages"]
+
+        page = next(
+            iter(pages.values())
+        )
+
+        title = page.get(
+            "title",
+            "Nežinomas straipsnis"
+        )
+
+        extract = page.get(
+            "extract",
+            ""
+        ).strip()
+
+        if not extract:
+
+            return (
+                "🧠 Dienos WTF faktas\n\n"
+                "Wikipedia šiandien nusprendė nieko nepasakoti. 💀"
+            )
+
+        # Paimame tik pirmą pastraipą
+        # ir apribojame ilgį Telegram žinutei.
+
+        if len(extract) > 500:
+
+            extract = extract[:500].rsplit(
+                " ",
+                1
+            )[0] + "..."
+
+        comments = [
+            "Ir mes vis dar nesugebam normaliai prisiminti slaptažodžio. 💀",
+            "Mokslas nuėjo toli. Mes – nelabai. 💀",
+            "Dabar gali apsimesti, kad šitą žinojai. 😎",
+            "Svarbi informacija, kurios šiandien tikrai neprireiks. 💀",
+            "Štai kam žmonija išleido savo intelektą. 🧠💀",
+            "Dabar tavo gyvenimas oficialiai tapo 0.3% prasmingesnis. 😎"
+        ]
+
+        comment = random.choice(
+            comments
+        )
+
+        return (
+            f"🧠 Dienos WTF faktas\n\n"
+            f"📚 {title}\n\n"
+            f"{extract}\n\n"
+            f"{comment}"
+        )
+
+    except Exception as e:
+
+        print("Wikipedia error:", e)
+
+        return (
+            "🧠 Dienos WTF faktas\n\n"
+            "Wikipedia šiandien nepasiekiama. "
+            "Net internetas kartais nori miego. 💀"
+        )
 
 
 
@@ -347,6 +560,10 @@ def generate_message():
 
     year_progress = get_year_progress()
 
+    moon = get_moon()
+
+    fact = get_wikipedia_fact()
+
     holidays = get_holidays()
 
     message = (
@@ -356,6 +573,8 @@ def generate_message():
         f"{sun}\n\n"
         f"{weather}\n\n"
         f"{year_progress}\n\n"
+        f"{moon}\n\n"
+        f"{fact}\n\n"
         f"🎉 Šventės:\n"
         f"{holidays}\n\n"
         f"DEBILIUKAI MIELI, LEZZZ GOOO! 🔥"
