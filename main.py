@@ -5,12 +5,10 @@ import random
 import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-from bs4 import BeautifulSoup
 
 
 TOKEN = os.environ["TELEGRAM_TOKEN"]
 CHAT_ID = os.environ["CHAT_ID"]
-
 
 TIMEZONE = ZoneInfo("Europe/Vilnius")
 
@@ -428,130 +426,31 @@ def get_name_days():
 
     try:
 
+        data = load_json(
+            "names.json"
+        )
+
         today = datetime.now(
             TIMEZONE
-        ).strftime("%Y.%m.%d")
+        ).strftime("%m-%d")
 
-        url = (
-            f"https://day.lt/diena/{today}"
+        names = data.get(
+            today,
+            []
         )
 
-        response = requests.get(
-            url,
-            timeout=10,
-            headers={
-                "User-Agent": (
-                    "Mozilla/5.0 "
-                    "(Windows NT 10.0; Win64; x64) "
-                    "AppleWebKit/537.36 "
-                    "(KHTML, like Gecko) "
-                    "Chrome/150.0 Safari/537.36"
-                )
-            }
-        )
-
-        response.raise_for_status()
-
-        soup = BeautifulSoup(
-            response.text,
-            "html.parser"
-        )
-
-        weekday_names = [
-            "PIRMADIENIS",
-            "ANTRADIENIS",
-            "TREČIADIENIS",
-            "KETVIRTADIENIS",
-            "PENKTADIENIS",
-            "ŠEŠTADIENIS",
-            "SEKMADIENIS"
-        ]
-
-        weekday = weekday_names[
-            datetime.now(
-                TIMEZONE
-            ).weekday()
-        ]
-
-        weekday_element = None
-
-        for element in soup.find_all(
-            string=lambda text:
-                text
-                and text.strip().upper()
-                == weekday
-        ):
-
-            weekday_element = element.parent
-
-            break
-
-        if not weekday_element:
-
-            print(
-                "Name days: weekday not found"
-            )
+        if not names:
 
             return (
-                "🎂 Vardadienių informacija nerasta"
-            )
-
-        names = []
-
-        for element in weekday_element.find_all_next("a"):
-
-            name = element.get_text(
-                " ",
-                strip=True
-            )
-
-            if not name:
-
-                continue
-
-            name_lower = name.lower()
-
-            if (
-                "diena" in name_lower
-                or "švent" in name_lower
-                or "kelio" in name_lower
-                or "verg" in name_lower
-            ):
-
-                break
-
-            if (
-                2 <= len(name) <= 30
-                and name[0].isupper()
-                and not any(
-                    char.isdigit()
-                    for char in name
-                )
-            ):
-
-                names.append(name)
-
-            if len(names) >= 10:
-
-                break
-
-        unique_names = []
-
-        for name in names:
-
-            if name not in unique_names:
-
-                unique_names.append(name)
-
-        if unique_names:
-
-            return (
-                "🎂 Vardadieniai:\n"
-                + ", ".join(unique_names)
+                "🎂 Šiandien vardadienių "
+                "niekas nešvenčia"
             )
 
         return (
-            "🎂 Vardadienių informacija nerasta"
+            "🎂 Šiandien vardadienius "
+            "švenčia: "
+            + ", ".join(names)
+            + " 🎂"
         )
 
     except Exception as e:
