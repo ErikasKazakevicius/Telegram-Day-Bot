@@ -2,9 +2,6 @@ name: Deiliukas Telegram Bot
 
 on:
 
-  schedule:
-    - cron: "35 03 * * *"
-
   workflow_dispatch:
 
 
